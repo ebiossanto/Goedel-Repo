@@ -1,0 +1,481 @@
+# Evolução do Projeto: Gödel–Krajíček
+
+**Documento vivo:** atualizado a cada novo passo.
+**Projeto:** IA-research-Godel-e-Krajicek
+**Autor:** Euzebio Soares
+**Data da primeira versão:** Setembro 2026
+**Última atualização:** 22/09/2026
+
+---
+
+## Propósito deste documento
+
+Registrar, de forma honesta e cronológica:
+
+1. a ideia original;
+2. as pesquisas e provas que conseguimos;
+3. o que está em aberto;
+4. onde mudamos de rumo e o porquê.
+
+---
+
+## Fase 1 — Ideia original (agosto/setembro 2026)
+
+### O que queríamos fazer
+
+Conectar três programas:
+
+- **Gödel (1931):** incompletude de teorias formais;
+- **Krajíček (2004–2025):** geradores de complexidade de provas;
+- **Beklemishev (2003–2024):** hierarquia ordinal de reflexão.
+
+### A tese informal
+
+> "A força proof-theoretic de uma teoria T determina a hardness do gerador g_T, e uma hierarquia ordinal de reflexão induz uma escala exponencial de comprimentos de prova."
+
+### Status desta fase
+
+**DESCARTADA.** Motivos:
+
+1. Krajíček (2023/2025) já constrói g_T corretamente — não era novo;
+2. a observação b(n)→ω(1) já está no rodapé 3 do paper dele;
+3. as tabelas exponenciais (2^Ω(n), 2^{2^Ω(n)}, …) não tinham derivação;
+4. a prova do "Teorema 1" confundia enumeração exponencial com tempo polinomial;
+5. "hard para sistemas que interpretam T" não é afirmado por Krajíček — hardness universal é problema aberto.
+
+---
+
+## Fase 2 — Auditoria e reclassificação (22/09/2026)
+
+### O que aconteceu
+
+Uma auditoria rigorosa (`AUDITORIA_RIGOROSA_GODEL_KRAJICEK.md`) reconstruiu os Teoremas 4, 5 e 6 e os rejeitou:
+
+| Resultado antigo | Veredito |
+|------------------|----------|
+| Teorema 4: s_P ≥ 2^{c\|T_α\|n} | **REJEITADO** — contagem ≠ lower bound |
+| Teorema 5: cortes estritos C(α) | **NÃO PROVADO** — falta ponte teorias↔sistemas |
+| Teorema 6: gerador universal T_* | **NÃO PROVADO** — T_* não é r.e. |
+| Conjectura FP-K como "nova" | **REBAIXADA** — originalidade não certificada |
+
+### Mudança de rumo
+
+Em vez de tentar provar uma escala exponencial, passamos a estudar a **ordem operacional** de geradores:
+
+$$T \preceq_{int} S \stackrel{?}{\Longrightarrow} g_T \preceq_{ppr} g_S$$
+
+---
+
+## Fase 3 — Programa PPR (22/09/2026)
+
+### O que fizemos (`08_PROGRAMA_...`)
+
+1. **Corrigimos** a tautologia associada: em vez de ⋀[C_n(x)=g(x)], usamos as τ-fórmulas de range-avoidance τ(g_n)_b (compatível com Krajíček);
+2. **Definimos** formalmente ≼_ppr (PPR-1 tamanho, PPR-2 semântica, PPR-3 provas);
+3. **Provamos** que ≼_ppr é pré-ordem (Lemas 7.1–7.2);
+4. **Provamos** a transferência de hardness (Prop 8.1, Cor 8.2).
+
+### O caso concreto T₀=PA, T₁=PA+RFN(PA)
+
+| Afirmação | Estado |
+|-----------|--------|
+| T₀ ⊆ T₁ | PROVADO |
+| T₀ ≼_int T₁ | PROVADO |
+| A_{T₀} ⊆ A_{T₁} (provas curtas) | PROVADO |
+| w₀^{T₁} ≥_lex w₀^{T₀} | PROVADO (local) |
+| g_{T₀} ≼_ppr g_{T₁} | **ABERTO** |
+| g_{T₀} ⋠_ppr g_{T₁} | **ABERTO** |
+
+### Resultado metodológico novo (§33 do 08)
+
+$$\text{Inclusão de teorias} \Rightarrow \text{monotonicidade do predicado de prova}$$
+
+mas
+
+$$\text{monotonicidade do predicado} \nRightarrow \text{PPR do gerador}$$
+
+**Razão:** o operador $A_T \mapsto \min_{lex}(\neg A_T)$ não preserva redução polinomial.
+
+---
+
+## Fase 4 — Espectro de Reflexão (22/09/2026, núcleo atual)
+
+### Por que mudamos de rumo
+
+O salto direto T ≼_int S ⟹ g_T ≼_ppr g_S era **bloqueado estruturalmente** (min_lex não preserva redução). Precisávamos de um **nível intermediário** observável.
+
+### A ideia nova (`09_EVOLUCAO_...`)
+
+Separar dois orçamentos no gerador:
+
+- **a(n):** orçamento de descrição (tamanho de Φ);
+- **b(n):** orçamento de prova (comprimento da prova procurada);
+
+produzindo a família **g_T^{a,b}**.
+
+Isso permite definir:
+
+1. **Déficit de cobertura diagonal** δ_T(Φ,b) — quantas obrigações verdadeiras estão sem prova dentro do orçamento;
+2. **Ganho de reflexão** 𝒢_Γ(T,Φ,b) = δ_T − δ_{T+RFN(T)} ≥ 0;
+3. **Rank de cobertura** ρ_b(Φ;H) = min{α : δ_{T_α}(Φ,b)=0};
+4. **Transição de Ramo por Reflexão (RBT):** mudança discreta no ramo escolhido pelo gerador após um passo de reflexão.
+
+### Provas obtidas nesta fase
+
+| # | Resultado | Status |
+|---|-----------|--------|
+| Prop. 1 | \|g_T^{a,b}(u)\| = \|u\|+1 (alongamento) | **PROVADO** |
+| Teo. 2 | δ_S(Φ,b) ≤ δ_T(Φ,b) se T ⊆ S (monotonicidade) | **PROVADO** |
+| §10 | Telescoping: δ_{T_0} − δ_{T_m} = Σ 𝒢 | **PROVADO** |
+| Lema 3 | Φ_T^{w*} ↔ Con(T) (obrigação codifica consistência) | **PROVADO** (sob formalização) |
+| Teo. 4 | δ_T=1, δ_{T'}=0 (ressposta estrita à reflexão) | **PROVADO** (sob hipóteses) |
+| Cor. | 𝒢_{Π_1}(T,Φ_T,b)=1 (ganho unitário) | **PROVADO** (corolário) |
+
+### O que isso melhora
+
+A antiga FP-K usava "força de diagonalização" (vago). Agora:
+
+$$\text{recuperação} \iff \delta_{T_\alpha}(\Phi,b)=0$$
+
+e a pergunta slow vs. fast torna-se:
+
+$$\delta_{S_\alpha}(\Phi,b) \stackrel{?}{=} \delta_{F_\alpha}(\Phi,b)$$
+
+---
+
+## Fase 5 — Varredura bibliográfica e experimento (22/09/2026)
+
+### Busca δ vs. Pudlák/Krajíček
+
+| Conceito | Encontrado? | Detalhe |
+|----------|-------------|---------|
+| δ (déficit de cobertura) | **NÃO** | Krajíček: τ pontuais; Pudlák: comprimento de provas de princípios fixos — não contam obrigações não cobertas com orçamento b |
+| RBT (transição de ramo) | **NÃO** | Nome proposto; "missing reflection" (Kra11) é conceito próximo mas diferente |
+| ρ_b (rank de cobertura) | **PRÓXIMO: Pakhomov–Walsh "reflection rank"** | DIFERENTES: eles = ordinal de prova; nós = primeiro nível com δ=0 |
+
+**Status:** δ e RBT são **candidatos a novidade** (busca especializada pendente). ρ_b precisa de posicionamento explícito vs. Pakhomov–Walsh.
+
+### Perguntas geradas pela varredura
+
+1. Freund–Pakhomov: PA prova polinomialmente Con(PA+Con*(PA))↾n — **isso aparece em δ?**
+2. Henk–Pakhomov: 3 variantes com ε₀, ω, 2 passos — **assinatura em δ?**
+
+### Experimento criado
+
+**`10_EXPERIMENTO_GERADORES_FINITOS.md`:**
+- Setup: T₀=PA, T₁=PA+RFN_{Π₁}(PA) truncada em L
+- Enumeração n=8..16, b∈{4,...,64}
+- Tabelas: imagens, δ, 𝒢, RBT, candidatos R
+- Pseudocódigo Python-like
+- Critérios de sucesso/refutação
+
+---
+
+## Fase 6 — Experimento 10 EXECUTADO (22/09/2026)
+
+### Script: `experimento_10.py` (simulação estrutural)
+
+**Setup:** |Φ|=12, r=4, W^true=16, w*=00 (4 obrigações ∞ em T₀), s_{T₁}(Con)=20
+
+### Resultados (tabelas §4 preenchidas)
+
+| Pergunta | Resultado |
+|----------|-----------|
+| δ diminui T₀→T₁? | **SIM** — 𝒢=4 para b≥20 |
+| RBT ocorre? | **SIM** — 5/9 valores b (b≥20): `0000 → ALL_COV` |
+| Candidato R? | **SIM — `suffix0`** (s‖'0') passa PPR-2 em n=12,14,16 |
+| δ decresce com b? | **SIM** — [16,16,16,5,4,4,4,4,4] |
+| Teo. 4 (δ₀=1,δ₁=0)? | **Parcial** — δ₀=4(=n_wstar), δ₁=0 para b≥20 |
+
+### Verificações teóricas executadas
+
+- 𝒢 ≥ 0 sempre ✓
+- δ_{T₁} ≤ δ_{T₀} (Teo. 2) ✓
+- δ_{T₀} não-crescente em b ✓
+
+### Ressalva
+
+Simulação estrutural (complexidades de prova fixadas), não busca real em PA.
+Captura mecânica (δ, RBT, PPR) fielmente; não certifica PA real.
+
+---
+
+## Fase 7 — PPR-3 + reimplementação real + nota (22/09/2026)
+
+### 7.1 PPR-3 para suffix0 (`11_PPR3_THETA_SUFFIX0.md` + `ppr3_suffix0.py`)
+
+- Θ de enumeração: **OK** mas cota O(2^n) (fraca)
+- **DESCOBERTA: suffix0 VÁCUO** — |R(b)|=n+2 vs |rng|=n+1 ⇒ PPR-2 trivial
+- **suffix0 ABANDONADO** como R final; R real deve operar em índices/obrigações
+- Θ polinomial (§3.2): proposto, CC-Θ **não provada**
+
+### 7.2 Reimplementação com busca real (`reimplementacao_provas_reais.py`)
+
+- Busca por **resolução proposicional** (não valores fixos)
+- T0: axiomas de obrigações genéricas; Con não-unitário (indemonstrável)
+- T1: T0 + axioma unitário Con (RFN proposicional)
+- **Resultados (estáveis em max_steps 500–2000):**
+  - δ_T0=4, δ_T1=0, **G=4**
+  - **RBT=SIM** (w0: 0000 → ALL_COV)
+  - Con em T0: False ✓; Con em T1: True ✓
+  - G≥0 ✓; δ_T1≤δ_T0 ✓
+- **Limite honesto:** proposicional, não PA aritmética
+
+### 7.3 Nota de posicionamento (`12_NOTA_CURTA_POSICIONAMENTO_DELTA_RBT.md`)
+
+- δ vs Pudlák (2020): complementar (falhas vs. sucessos) — não encontrada
+- δ/RBT vs Krajíček: agregado/reflexão não aparecem — candidatos
+- ρ_b vs Pakhomov–Walsh: **distintos** (finito-combinatório vs. ordinal)
+- Ressalvas: busca inicial, proposicional, suffix0 vácuo
+
+### 7.4 Mesclagem de conteúdo em 09 (§35–40)
+
+Adicionado ao núcleo 09 o que era novo/correto no documento fornecido:
+- **§35 Plano concreto PA→RFN** (metas formais δ_PA=1, δ_T1=0)
+- **§36 Iteração** T_{k+1} com mesma família Φ
+- **§37 Meta científica** (reflexão ↔ transição de cobertura)
+- **§38 Tabela de classificação** de todos os objetos
+- **§39 Veredicto**
+- **§40 Referências** expandidas
+- Status de correções §33 marcado como **PENDENTES**
+
+---
+
+## Fase 8 — Experimento 13: Slow vs Fast, RCS CONFIRMADA (22/09/2026)
+
+### Setup
+- **Φ fixa** (Φ_PA^{w*} ↔ Con(PA)), mesma para ambas hierarquias
+- Rápida F_α: +2σ/pass (Con); Lenta S_α: +1σ/pass (Con_s < Con)
+- |W|=16, w* = 4 obrigações κ=2; genéricas κ∈{0,1}
+- Script: `slow_vs_fast_delta.py`
+
+### Resultado
+
+| α=1, b≥3 | δ_F | δ_S | Diferença |
+|-----------|-----|-----|-----------|
+| | **0** | **4** | **−4** |
+
+- **3/30 pares (α,b) com δ_F ≠ δ_S**
+- Rápida cobre tudo em α=1; lenta ainda com w* descoberto (κ=2>σ=1)
+- Lenta alcança em α=2
+
+### VEREDITO
+
+\[\boxed{\text{RCS CONFIRMADA no modelo (slow vs fast, Φ fixa)} }\]
+
+- **Nomeável:** primeiro observável de cobertura que separa progressões lentas/rápidas
+- **Ponte:** slow consistency (FRW/Freund–Pakhomov) ↔ proof complexity generators (Krajíček) via δ
+- **Ressalva:** modelo estrutural (σ,κ fixados), não PA real — formalização Lean/Isabelle pendente (PR15)
+
+---
+
+## Fase 9 — PR12+PR16+PR15+R_w+PR17+PR18+PR20+PR19+PR21 (22/09/2026, tarde)
+
+### PR12 — Correções 01/06/03 APLICADAS
+
+- `01_framework`: banner PR12; §4.4 paridade **REJEITADA**; tabela \(2^{\Omega(n)}\) riscada
+- `06_paper2`: status → **HISTÓRICO**; §2.5 REJEITADO; §4 escala **REJEITADA**; resumo corrigido
+- `03_meta`: Teoremas 7/8 → **SKETCH**; "Teorema 4 incondicional" removido
+- 09 §33 status: **APLICADAS**
+
+### PR16 — Extensão RCS (`16_...` + `slow_vs_fast_delta_ext.py`)
+
+| Config | Pares δ_F≠δ_S | RCS |
+|--------|---------------|-----|
+| E0 base | 4/42 | SIM |
+| E1 κ rich | **7/42** | SIM |
+| E2 razão 3:1 | 4/42 | SIM |
+| E3 \|W\|=64 | 4/42 | SIM |
+
+**RCS ROBUSTA** em 4/4 — não artefato de κ/razão/|W|.
+
+### PR15 — Lean esqueleto (`15_...` + `lean4/.../Core.lean`)
+
+- Obligation, Theory, covered, delta: **definidos**
+- ~~delta_mono, lemma3_con, theorem4, rcs_exists: sorry~~
+  - **PR18:** delta_mono **PROVADO**; lemma3_con **axiom**
+  - **PR21:** theorem4_strict e rcs_exists **PROVADOS sem sorry**
+- example numérico: **native_decide**
+- **NÃO certificação** até `lake build` + lemma3 axiom → prova
+
+### 14 — R_w sobre ramos (`14_...`)
+
+- suffix0 vácuo → **R sobre índice w**, não string b
+- Candidato: identidade + sentinela ALL→w*
+- **Design**; PPR-3 ABERTO
+
+### PR17 — PPR-2 refinado + R_w testado (`17_...` + `test_Rw_ppr2.py`)
+
+- Predicado PPR-2 original (14 §5) **falhou** em transições →ALL_COV
+- **Refinado em 3 condições:** (A) R(w₀)∈uncov(T'), (B) w₀≠w₀' ∧ R(w₀)=w* (transição RBT), (C) w₀'=ALL_COV
+- PPR-2-ramo ⟺ (A)∨(B)∨(C)
+- **R_w identidade+sentinela PASSA PPR-2 em 3/3 cenários**
+
+### PR18 — delta_mono fechado (`Core.lean`)
+
+- `delta_mono`: **PROVA COMPLETA** (sem sorry) — auxiliares `covered_mono`, `length_filter_mono`
+- `lemma3_con`: sorry → **`axiom lemma3_axiom`** documentado (pendente Foundation/pad-Prf)
+- `theorem4_strict`: ganhou hipótese h6 (w* única obrigação true-não-coberta em T); fechado em PR21
+- `rcs_exists`: avanço parcial (α=fastStep, b=fastStep+1); fechado em PR21
+- Typo `obrigaçãootrue` → `obrigação true` corrigido
+
+### PR20 — R_w em E0–E3 (`18_...` + `test_Rw_ppr2_E0E3.py`)
+
+- Predicado (A)∨(B)∨(C) + R_w identidade+sentinela testados nas **4 configs** de RCS
+- **PPR-2 slow→fast:** E0 4/4, E1 7/7, E2 4/4, E3 4/4 — **todos PASSAM**
+- **PPR-2 genérico** (σ→σ+step): 65/65, 65/65, 95/95, 65/65 — **todos PASSAM**
+- **Veredito: R_w VÁLIDO em todas as variações de κ/razão/\|W\|**
+
+### PR19 — Θ sobre provas de ramos (`19_...` + `ppr3_ramos_theta.py`)
+
+- Θ construído: decide (A)/(B)/(C) e emite certificado-alvo válido
+- **CC-Θ VERIFICADO 32/32** (3 cenários PR17 + 4 configs E0–E3)
+- **Cota polinomial:** \|Θ(π)\| = \|π\| + O(log \|W\|); máx ratio 1.11
+- Condições: A=14, C=18, B=0 (RBT explícito a testar), FAIL=0
+- **Sucessor legítimo de suffix0** (11: vácuo/exponencial → 19: não-vácuo/polinomial)
+
+### PR21 — theorem4_strict e rcs_exists fechados (`Core.lean`)
+
+- `theorem4_strict`: **PROVA COMPLETA** (sem sorry) — hipóteses h1–h8 (unicidade de w* em h8, h7 b≥κ+1)
+- `rcs_exists`: **PROVA COMPLETA** (sem sorry) — hipóteses 2≤fastStep, 1≤slowStep; α=⌈κ/fastStep⌉, b=κ+1
+- Auxiliares: `length_filter_sub`, `length_filter_strict`, `huncov_count`
+
+### PR22 — `lake build` LIMPO (`Core.lean` + toolchain)
+
+- Toolchain **Lean 4.34.0 + Lake 5.0.0** instalados (`lean-toolchain`, `lakefile.toml`)
+- **Build limpo:** `delta_mono`, `theorem4_strict`, `rcs_exists`, `example native_decide` — **verificados pela máquina**
+- **0 `sorry`**; único axioma: `lemma3_axiom` (pendente Foundation)
+- Ajustes API Lean 4.34 core (sem Mathlib): `filter_cons_of_pos/neg`, `decide_eq_true_iff`, `Nat.ne_of_lt`, sem `set`/`by_contra`/`push_neg`
+
+---
+
+### PR23 — Condição (B) RBT explícita (`23_COND_B_RBT_EXPLICITO.md`)
+
+- Cenário: W={0,1}⁴, **w*='1000'** (palavra completa), κ: 0xxx→0, w*→1, 1xxx\{w*}→2
+- **RBT parcial** σ 0→1: w₀='1000'=w* → w₀'='1001' ≠ w* (sem ALL)
+- **Resultado:** PPR-2 **20/20**; cond. **(B): 10 disparos** (6 puros + 4 B+C); CC-Θ **20/20**
+- Causa raiz do B=0 anterior: prefixo '00' vs palavra completa + R identidade
+- Script: `test_Rw_ppr2_RBT_B.py` (EXIT=0)
+
+---
+
+### PR24 — Foundation interface lemma3 + Generalização (C) (`24_FOUNDATION_LEMMA3_ALLCOV.md`)
+
+- **lemma3:** axiom Bool → `Lemma3Hyp` (Prop) + **`lemma3_con` PROVADO** (bicondicional); 0 axiom no arquivo
+- Hipóteses metamatemáticas explícitas (Prf/pad → instanciar com Foundation)
+- **Generalização (C):** `allCovered ⇔ delta=0`; limiar **σ*=max κ, b*=max κ+1** PROVADO (Lean) + TESTADO (4 perfis, `test_allcov_threshold.py` EXIT=0)
+- Theorems: `allCovered_of_sigma_max`, `delta_zero_of_sigma_max`, `cond_C_delta_zero`
+- **`lake build` EXIT=0**; 0 sorry; 0 axiom
+
+---
+
+### PR25 — Foundation instância + Freund–Pakhomov (comprimento vs δ) (`25_FOUNDATION_INSTANCE_FP_DELTA.md`)
+
+- **Foundation** clonado (c69c68c); `FoundationInstance.lean`: `lemma3Hyp` com `Con=T.Consistent ℕ`, `Prf=Bootstrapping.Proof`, `pad` local — **0 sorry**; open: sentença reificada Φw* (Gödel II), bridge↔Obligation
+- **PR7** `fp_length_vs_delta.py` EXIT=0: H_identity OK; **H_FP-in-δ SIM (10 pares)** — separação poly/exp visível em δ (modelo estrutural); O7=miss (não cego)
+- Papers: título FP corrigido para *Short Proofs for Slow Consistency*; variante **Con\*(PA)**
+- Classificação: teorema FP = literatura; δ=#{w:s>b} = TEOREMA (PR24); captura em δ = **verificado no modelo**, PA real ABERTO
+
+---
+
+### PR26 — Revisão externa incorporada (`26_REVISAO_EXTERNA_PONTUAL.md`)
+
+- Parecer externo **coincide** com auditoria 22/09 (PR12): T4–6, limite exponencial, barreira, originalidade absoluta
+- **Só o pertinente:** banners REJEITADO em `00`/`02`; Q1→transferência Q; Fase 1 não publica barreira; novidade **provisória** em `05`/`support`/`paper2`; esqueleto Lean = **pseudocódigo**
+- **Não redesenhamos** o programa (§12 da revisão = direção futura já alinhada a 08/09)
+- Regra: independência ≠ não-demonstrabilidade ≠ dureza ≠ comprimento de prova
+- Núcleo δ/𝒢/Lean finito **mantido**; PA real e Q **abertos**
+
+---
+
+### PR27 — Teorema Q + Gödel II rota A + bridge δ + MO (`27_TEOREMA_Q_GODEL2_BRIDGE_MO.md`)
+
+- **Teorema Q** formalizado em Core (`TransferQ`, `transfer_lower_bound`): corolário condicional **TEOREMA**; existência de (τ_n,q) = **ABERTO (Q1)** — nenhum limite inferior antes disso
+- **Bridge δ** (`wStarObl`, `wStarObl_not_covered`, `wStarObl_covered_of_sigma`, `delta_ge_one_of_true_uncovers`): Gödel II finito como κ=σ+1; `lake build` **EXIT=0**
+- **Gödel II rota A** (`FoundationBridge/GodelSecond.lean`): `Φw* := T.consistent`; `phiW_iff_consistent` + `unprovable_phiW` (fonte; build Mathlib/Foundation **pendente**)
+- **Rota B** (Φw* com padding w*) = **ABERTA** (definability + FGH pattern)
+- **MathOverflow** `27_MATHOVERFLOW_PERGUNTA.md`: rascunho **como PERGUNTA** (EN, tag proof-theory) — **não publicado** sem confirmação do autor
+- Regra mantida: sem (τ_n,q) concretos ⇒ sem limite inferior exponencial
+
+---
+
+## Fase 10 — O que está em aberto (agora)
+
+### Aberto matemático
+
+1. **PPR-Reflection-1:** g_PA ≼_ppr g_{PA+RFN(PA)}? (e a negação)
+2. **Hipótese RCS:** o perfil α ↦ δ_{T_α}(Φ,b) contém informação não recuperável do ordinal?
+3. **Transferência:** δ_S ≤ δ_T + hipóteses ⟹ g_T ≼_ppr g_S?
+4. **ρ_b:** é independente das escolhas de codificação?
+
+### Aberto bibliográfico (após varredura 22/09)
+
+1. ~~δ vs Pudlák/Krajíček?~~ → **busca inicial: NÃO encontrado** (profundizar com especialistas)
+2. ~~RBT já existe?~~ → **busca inicial: NÃO encontrado**
+3. ρ_b vs Pakhomov–Walsh → **PRÓXIMO mas DISTINTO** — posicionar explicitamente
+4. FP-K equivalente publicado? → **ainda não verificado**
+
+### Aberto experimental (pós-PR12/15/16/17/18/19/20/21)
+
+- ~~Correções 01/06/03~~ → **PR12 APLICADAS**
+- ~~RCS slow vs fast~~ → **CONFIRMADA + ROBUSTA (13/16)**
+- ~~Lean delta_mono~~ → **PR18 PROVADO**; lemma3=axiom
+- ~~Lean theorem4/rcs~~ → **PR21 PROVADOS sem sorry**
+- ~~`lake build`~~ → **PR22 LIMPO** (Lean 4.34.0; 0 sorry; lemma3=axiom)
+- ~~R_w PPR-2~~ → **PR17: 3/3 PASSA** (predicado refinado A∨B∨C)
+- ~~R_w em E0–E3~~ → **PR20: 4/4 PASSA** (κ/razão/\|W\|)
+- ~~Θ sobre provas de ramos~~ → **PR19: CC-Θ 32/32, polinomial**
+- ~~Cond. (B) RBT explícito~~ → **PR23: 10 disparos, 6 puros** (`23_...`)
+- **Foundation:** lemma3_con axiom → prova (Prf/pad aritmético)
+- **Generalizar (C):** quando ALL_COV é inevitável (σ_T' ≥ max κ)
+- **Estender 16:** comparar com Freund–Pakhomov (comprimento vs δ)
+
+---
+
+## Cronologia resumida
+
+| Data | Evento | Mudança de rumo? |
+|------|--------|------------------|
+| Ago/Set 2026 | Ideia original: ordinal ⟹ escala exponencial | — |
+| 22/09/2026 | Auditoria rejeita Teoremas 4-6 | **SIM** — abandona escala exponencial |
+| 22/09/2026 | Programa PPR (08): ≼_ppr definido, R1/R2 provados | **SIM** — foco em ordem operacional |
+| 22/09/2026 | Núcleo 09: δ, 𝒢, ρ_b, RBT | **SIM** — nível intermediário observável |
+| 22/09/2026 | Varredura bib. + 10_EXPERIMENTO | δ/RBT não encontrados; ρ_b ≠ Pakhomov–Walsh |
+| 22/09/2026 | **Experimento 10 executado** | RBT=SIM(5/9), R=`suffix0`, δ/T2 confirmados |
+| 22/09/2026 | **PPR-3 suffix0: VÁCUO; abandonado** | R real = índices/obrigações |
+| 22/09/2026 | **Reimplementação resolução real** | confirma δ/G/RBT; proposicional |
+| 22/09/2026 | **Nota 12 posicionamento** | δ/RBT não encontrados; ρ_b≠P–W |
+| 22/09/2026 | **Exp.13 slow vs fast** | **RCS CONFIRMADA** (δ_F≠δ_S em α=1) |
+| 22/09/2026 | **PR12 correções 01/06/03** | REJEITADOS aplicados; Paper2=histórico |
+| 22/09/2026 | **PR16 extensão RCS** | **ROBUSTA 4/4** (κ, razão, \|W\|) |
+| 22/09/2026 | **PR15 Lean esqueleto** | defs OK; sorries pendentes |
+| 22/09/2026 | **14 R_w design** | suffix0→índices w; não testado |
+| 22/09/2026 | **PR17 R_w PPR-2** | predicado refinado; **3/3 PASSA** |
+| 22/09/2026 | **PR18 delta_mono** | **PROVADO sem sorry**; lemma3=axiom |
+| 22/09/2026 | **PR20 R_w E0–E3** | **4/4 PASSA PPR-2** (κ/razão/\|W\|) |
+| 22/09/2026 | **PR19 Θ ramos** | **CC-Θ 32/32**; Θ polinomial |
+| 22/09/2026 | **PR21 theorem4/rcs** | **PROVADOS sem sorry**; lake build pendente |
+| 22/09/2026 | **PR26 revisão externa** | REJEITADO/orig. provisória aplicados |
+| 22/09/2026 | **PR27 Q + bridge + MO** | Q formal; wStarObl; Φw* rota A; MO rascunho |
+| Próximo | Foundation build; rota B; (τ_n,q) concretos | — |
+
+---
+
+## Lições aprendidas
+
+1. **Separar teorema, analogia e conjectura** desde o início (Parte 2 / pontos fixos ensinou isso).
+2. **Nunca confundir contagem com lower bound** (erro do Teorema 1/4).
+3. **b(n)→ω(1) já existe** — sempre verificar rodapés.
+4. **Hardness universal é problema aberto** — não assumir.
+5. **min_lex não preserva redução** — inclusão de teorias não dá PPR automaticamente.
+6. **Buscar nível intermediário** quando o salto direto falha (δ foi esse nível).
+
+---
+
+## Próximo passo (a atualizar)
+
+> **Próximo (PR28+):** (a) ~~`lake build` em `Foundation/` + `FoundationBridge/`~~ **FEITO — VERDE 0 sorry** (cache FFL `ffl`, 1239 jobs); (b) rota B: Φw* com padding w* (definability); (c) instâncias (τ_n,q) concretas para Q — **só então** limite inferior; (d) MathOverflow post **só com confirmação**. ~~Q formal~~, ~~bridge δ Core~~, ~~Φw* rota A~~, ~~rascunho MO~~, ~~build Foundation/FoundationBridge~~ **FEITOS** (PR27).
+
+---
+
+**Este documento deve ser atualizado a cada novo resultado, mudança de rumo ou descoberta bibliográfica.**

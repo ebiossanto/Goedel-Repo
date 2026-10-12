@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  merge_group:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build project
+    runs-on: ubuntu-latest
+    env:
+      LAKE_ARTIFACT_CACHE: true
+      LAKE_RESTORE_ARTIFACTS: true
+      LAKE_NO_CACHE: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 100
+
+      - name: Setup elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: extractions/setup-just@v4
+      - uses: typst-community/setup-typst@v5
+      - uses: ts-graphviz/setup-graphviz@v2
+      - name: Print tool versions
+        run: |
+          lake --version
+          lean --version
+          just --version
+          typst --version
+          dot -V
+
+      - name: Get Mathlib cache
+        run: lake exe cache get
+
+      - name: Restore remote cache (Foundation)
+        env:
+          LAKE_CONFIG: lake-cache.toml
+        run: |
+          lake cache get \
+            --service ffl \
+            --max-revs=100 \
+            --repo FormalizedFormalLogic/Foundation \
+            --package Foundation \
+          || echo "::warning::cache incomplete; the build will compile the rest from source"
+
+      - run: lake build Foundation --wfail
+
+      - run: just forgive
+      - run: just import-graph
+      - run: just zoo
+      - run: just docs
+
+      - name: Save remote cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          LAKE_CONFIG: lake-cache.toml
+          LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}
+        run: |
+          lake build --no-build -o .lake/outputs.jsonl Foundation
+          lake cache put \
+            .lake/outputs.jsonl \
+            --service ffl-upload \
+            --repo FormalizedFormalLogic/Foundation
+
+      - name: Upload lean artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-artifacts
+          path: |
+            .lake/build/doc
+            import_graph.png
+            import_graph.pdf
+            import_graph.html
+            pages/zoo
+          retention-days: 1
+          include-hidden-files: true
+
+  check-references:
+    name: Check references.bib format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - name: Install bibtool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bibtool
+      - name: Check references.bib is formatted
+        run: |
+          just format-references
+          if [ -n "$(git diff)" ]; then
+            echo "references.bib is not formatted. Please run 'just format-references' and commit the changes."
+            exit 1
+          fi
+
+  mk-all-check:
+    name: Check mk_all executed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - name: Setup elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check mk_all executed
+        run: |
+          just mk-all
+          if [ -n "$(git diff)" ]; then
+            echo "Files were modified by mk_all. Please run 'just mk-all' and commit the changes."
+            exit 1
+          fi
+
+  deploy:
+    name: Generate page
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+    needs:
+      - build
+      - check-references
+      - mk-all-check
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pandoc/actions/setup@v1
+
+      - name: Download lean artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-artifacts
+      # `pages/zoo` is already unpacked in place by the download above.
+      - name: Copy from artifacts to pages
+        run: |
+          cp -r "$GITHUB_WORKSPACE/.lake/build/doc" pages/docs
+          cp "$GITHUB_WORKSPACE/import_graph.png" \
+             "$GITHUB_WORKSPACE/import_graph.pdf" \
+             "$GITHUB_WORKSPACE/import_graph.html" \
+             pages/
+
+      - name: Compile README.md to index.html
+        run: |
+          pandoc \
+           README.md \
+           --from markdown \
+           --to html5 \
+           --standalone \
+           --katex \
+           --metadata title="FormalizedFormalLogic/Foundation" \
+           --output pages/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+      - uses: actions/deploy-pages@v5
+        id: deployment
